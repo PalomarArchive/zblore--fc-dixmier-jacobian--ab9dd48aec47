@@ -1,0 +1,13 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "DixmierConjecture.dixmier_conjecture",
+    "DixmierConjecture.dixmier_conjecture.variants.dimension_three",
+    "DixmierConjecture.dixmier_conjecture.variants.dimension_ge_three",
+    "DixmierConjecture.dixmier_conjecture.variants.jacobian_implication"
+  ],
+  "definition_names": [],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+  "enable_nanoda": true
+}

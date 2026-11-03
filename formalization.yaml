@@ -1,0 +1,245 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+# Authors and maintainers use the {name, orcid} form that Palomar's submission profile accepts.
+# The upstream v0.4 schema takes plain name strings, so a strict check against it reports those
+# two entries; everything else validates.
+
+project:
+  name: "The Dixmier conjecture implies the Jacobian conjecture, and is false in dimension 3 and above"
+  description: >-
+    A machine-checked proof that, over a field of characteristic zero, the Dixmier conjecture in
+    dimension n implies the Jacobian conjecture in dimension n (Bass, Connell and Wright, 1982),
+    and so, with an explicit counterexample to the Jacobian conjecture padded to every dimension
+    n >= 3 and proved here, that the Dixmier conjecture is false in every dimension n >= 3. The
+    four statements and their definitions are Formal Conjectures' (DixmierConjecture.lean, arXiv
+    math/0608009), copied verbatim into Challenge.lean, so this entry proves Formal Conjectures'
+    own statements. The proof builds the polynomial representation of the Weyl algebra, shows it
+    faithful in characteristic zero, and uses Bass, Connell and Wright's endomorphism.
+  authors:
+    - name: "Zayn Blore"
+      orcid: "0009-0009-8447-7247"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - name: "Zayn Blore"
+      orcid: "0009-0009-8447-7247"
+
+sources:
+  - title: "The Jacobian conjecture: reduction of degree and formal expansion of the inverse"
+    authors:
+      - "Hyman Bass"
+      - "Edwin H. Connell"
+      - "David Wright"
+    id: "https://doi.org/10.1090/S0273-0979-1982-15032-7"
+    type: "paper"
+    location: >-
+      Bull. Amer. Math. Soc. 7 (1982), 287-330. Formal Conjectures cites it for the implication
+      DC_n => JC_n. The proof here follows the standard argument (an endomorphism of the Weyl
+      algebra built from the inverse Jacobian, and the centralizer of the positions) rather than
+      any particular page of the paper.
+    relationship: "formalizes"
+    author_endorsement: "not-contacted"
+  - title: "Sur les algèbres de Weyl"
+    authors:
+      - "Jacques Dixmier"
+    id: "http://www.numdam.org/item/BSMF_1968__96__209_0/"
+    type: "paper"
+    location: "Bull. Soc. Math. France 96 (1968), 209-242, Problem 1: the conjecture for A_1."
+    relationship: "background"
+    author_endorsement: "n/a"
+  - title: "A proof of the equivalence of the Dixmier, Jacobian and Poisson conjectures"
+    authors:
+      - "Kossivi Adjamagbo"
+      - "Arno van den Essen"
+    id: "https://arxiv.org/abs/math/0608009"
+    type: "paper"
+    location: >-
+      Theorem 7, whose chain of implications includes CDC(n) => CJC(n). Acta Math. Vietnam. 32
+      (2007), 205-214.
+    relationship: "background"
+    author_endorsement: "not-contacted"
+  - title: "Counterexample to the Jacobian conjecture"
+    authors:
+      - "Levent Alpöge"
+    id: "https://x.com/__alpoge__/status/2079028340955197566"
+    type: "other"
+    location: >-
+      The 2026 announcement Formal Conjectures cites for its counterexample in dimension 3. This
+      repository does not rely on it: the counterexample (Formal Conjectures' JacobianConjecture.G,
+      restated as DixJac.cG) is checked in Lean here, and padded to every dimension n >= 3.
+    relationship: "background"
+    author_endorsement: "not-contacted"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/7bdc4a42f24c0316f81c73b26121794b2bed96a3/FormalConjectures/Arxiv/math.0608009/DixmierConjecture.lean"
+    relationship: "builds-on"
+    note: >-
+      Supplies the four statements and the definition DixmierConjectureFor, and through its
+      imports WeylAlgebra (FormalConjecturesForMathlib/Algebra/WeylAlgebra.lean),
+      JacobianConjectureProp (FormalConjectures/Wikipedia/JacobianConjecture.lean) and
+      RegularFunction with its Jacobian, comp and id
+      (FormalConjecturesForMathlib/Algebra/MvPolynomial/RegularFunction.lean). Challenge.lean and
+      DixJac/Defs.lean copy them verbatim, with their names; scripts/check-fc-match.py checks this
+      against Formal Conjectures at that commit. The counterexample cG in DixJac/Main.lean is
+      Formal Conjectures' JacobianConjecture.G with X 0, X 1, X 2 for X, Y, Z. Palomar does not
+      accept escaped name components such as «math.0608009» in theorem names, so Challenge.lean
+      states the theorems in the namespace DixmierConjecture, with Formal Conjectures' leaf
+      names; Solution proves them under both names. Formal Conjectures itself already proves
+      that the Jacobian conjecture fails in some dimension (JacobianConjecture.jacobian_conjecture,
+      from G); this repository proves it in every dimension n >= 3, which the Dixmier statements
+      need.
+  - id: "https://palomar-registry.org/entry.html?id=PALOMAR-2026-11-01-000002"
+    relationship: "independent"
+    note: >-
+      My Palomar entry for four statements of PoissonConjecture.lean in the same Formal
+      Conjectures folder. It shares RegularFunction and JacobianConjectureProp but none of the
+      proof.
+
+classification:
+  arxiv:
+    - "math.RA"
+    - "math.AG"
+  msc2020:
+    - "16S32"
+    - "14R15"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Claude Opus 5.5"
+      framework: "Claude Code"
+  notes: >-
+    I drafted the Lean with Claude Code, following the standard argument for the implication.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Zayn Blore"
+  notes: >-
+    Checked locally (Windows): the build, including examples in DixJac/FormalTarget.lean that
+    check that Formal Conjectures' names and the DixmierConjecture names have the same
+    statements at every universe level; scripts/check-fc-match.py and its self-test, which
+    regenerate Challenge.lean's code from Formal Conjectures at the pinned commit and require an
+    exact match, check that nothing before the copied text in Formal Conjectures' four source
+    files changes its meaning, and confirm that 22 altered inputs fail; `audit/Axioms.lean`,
+    which enforces with `#guard_msgs` that the main results and key lemmas use only propext,
+    Classical.choice and Quot.sound; and `audit/Control.lean`, which checks that the audit
+    detects `sorryAx`, specialises the implication to the rationals in dimension 2, checks the
+    commutation relation and the derivative in the polynomial representation, and checks the
+    counterexample. `lake comparator` needs Linux, so it runs in CI and in Palomar's own
+    pipeline.
+
+status:
+  scope: >-
+    Full proofs of four Formal Conjectures statements: dixmier_conjecture,
+    dixmier_conjecture.variants.dimension_three, dixmier_conjecture.variants.dimension_ge_three
+    and dixmier_conjecture.variants.jacobian_implication. Apart from the placeholders in
+    Challenge.lean, the only sorry is a deliberate control in audit/Control.lean, which Solution
+    does not import.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - description: >-
+        The Dixmier conjecture in dimension n implies the Jacobian conjecture in dimension n.
+        Also proved under the DixmierConjecture namespace, the name Palomar checks.
+      declaration: "Arxiv.«math.0608009».dixmier_conjecture.variants.jacobian_implication"
+      file: "DixJac/FormalTarget.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+    - description: >-
+        The Dixmier conjecture is false in every dimension n >= 3.
+      declaration: "Arxiv.«math.0608009».dixmier_conjecture.variants.dimension_ge_three"
+      file: "DixJac/FormalTarget.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+    - description: >-
+        The Dixmier conjecture is false in dimension 3.
+      declaration: "Arxiv.«math.0608009».dixmier_conjecture.variants.dimension_three"
+      file: "DixJac/FormalTarget.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+    - description: >-
+        The Dixmier conjecture is false.
+      declaration: "Arxiv.«math.0608009».dixmier_conjecture"
+      file: "DixJac/FormalTarget.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+    - description: >-
+        Over a domain of characteristic zero, the polynomial representation of the Weyl algebra
+        is faithful.
+      declaration: "WeylAlgebra.rep_injective"
+      file: "DixJac/Faithful.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+    - description: >-
+        The Jacobian conjecture fails on Fin n for every n >= 3.
+      declaration: "DixJac.not_jacobianConjectureProp"
+      file: "DixJac/Pad.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+
+fidelity:
+  divergences: >-
+    None in the statements, which are Formal Conjectures' own, copied verbatim. The
+    counterexample cG is Formal Conjectures' JacobianConjecture.G, restated with X 0, X 1, X 2
+    in place of Formal Conjectures' variable names, because this repository does not depend on
+    Formal Conjectures; its determinant and the two identified points are proved again here.
+
+alignment:
+  namespaces:
+    - "Arxiv.«math.0608009»"
+    - "DixmierConjecture"
+    - "WeylAlgebra"
+    - "DixJac"
+  statements:
+    - source: "Formal Conjectures, dixmier_conjecture.variants.jacobian_implication"
+      lean: "Arxiv.«math.0608009».dixmier_conjecture.variants.jacobian_implication"
+      module: "DixJac.FormalTarget"
+      status: "proved"
+      note: "Formal Conjectures' own name; also DixmierConjecture.dixmier_conjecture.variants.jacobian_implication."
+    - source: "Formal Conjectures, dixmier_conjecture.variants.dimension_ge_three"
+      lean: "Arxiv.«math.0608009».dixmier_conjecture.variants.dimension_ge_three"
+      module: "DixJac.FormalTarget"
+      status: "proved"
+      note: "Formal Conjectures' own name; also DixmierConjecture.dixmier_conjecture.variants.dimension_ge_three."
+    - source: "Formal Conjectures, dixmier_conjecture.variants.dimension_three"
+      lean: "Arxiv.«math.0608009».dixmier_conjecture.variants.dimension_three"
+      module: "DixJac.FormalTarget"
+      status: "proved"
+      note: "Formal Conjectures' own name; also DixmierConjecture.dixmier_conjecture.variants.dimension_three."
+    - source: "Formal Conjectures, dixmier_conjecture"
+      lean: "Arxiv.«math.0608009».dixmier_conjecture"
+      module: "DixJac.FormalTarget"
+      status: "proved"
+      note: "Formal Conjectures' own name; also DixmierConjecture.dixmier_conjecture."
+    - source: "Bass, Connell and Wright (1982): DC_n implies JC_n"
+      lean: "DixJac.jacobianConjectureProp_of_bijective"
+      module: "DixJac.Main"
+      status: "proved"
+
+acknowledgements: >-
+  Thanks to the authors of Lean 4, Mathlib and Formal Conjectures.
