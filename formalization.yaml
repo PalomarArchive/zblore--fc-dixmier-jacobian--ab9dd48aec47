@@ -123,7 +123,7 @@ review:
     statements at every universe level; scripts/check-fc-match.py and its self-test, which
     regenerate Challenge.lean's code from Formal Conjectures at the pinned commit and require an
     exact match, check that nothing before the copied text in Formal Conjectures' four source
-    files changes its meaning, and confirm that 22 altered inputs fail; `audit/Axioms.lean`,
+    files changes its meaning, and confirm that 24 altered inputs fail; `audit/Axioms.lean`,
     which enforces with `#guard_msgs` that the main results and key lemmas use only propext,
     Classical.choice and Quot.sound; and `audit/Control.lean`, which checks that the audit
     detects `sorryAx`, specialises the implication to the rationals in dimension 2, checks the

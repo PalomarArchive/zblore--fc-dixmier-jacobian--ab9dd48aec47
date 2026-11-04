@@ -163,13 +163,25 @@ DECL = re.compile(r"(?:@\[[^\]]*\]\s*)*(?:(?:public|private|protected|noncomputa
                   r"unsafe|nonrec)\s+)*(?:theorem|lemma|def|abbrev|inductive|structure|class|"
                   r"instance|axiom|opaque|example)\s+([^\s:({\[]*)")
 
+# Lean ignores indentation between commands, so an indented line starting like this is a command.
+INDENTED_CMD = re.compile(r"(?:@\[[^\]]*\]\s*)*(?:(?:public|private|protected|noncomputable|"
+                          r"partial|unsafe|nonrec|local|scoped)\s+)*(?:theorem|lemma|def|abbrev|"
+                          r"inductive|structure|class|instance|axiom|opaque|example|variable|"
+                          r"include|omit|open|export|universe|set_option|notation|notation3|"
+                          r"infix|infixl|infixr|prefix|postfix|macro|macro_rules|syntax|elab|"
+                          r"elab_rules|attribute|namespace|section|end|mutual|import|deriving)\b")
+
 
 def commands(text):
     """Top-level commands of `text`: ("decl", name) or ("cmd", first line)."""
     result, pending = [], ""
     for line in strip_comments(text).split("\n"):
-        if not line or line[0].isspace():
+        if not line:
             continue
+        if line[0].isspace():
+            if not INDENTED_CMD.match(line.strip()):
+                continue
+            line = line.strip()
         line = pending + line.rstrip()
         pending = ""
         # an attribute on a line of its own belongs to the next command
@@ -311,6 +323,12 @@ def mutations(challenge, defs, fc):
     fc6 = dict(fc)
     fc6[DIXMIER] = sub(fc[DIXMIER], "@[category research solved, AMS 14 16]\n", "@[category research solved, AMS 14 16, simp]\n")
     yield "FC: an extra attribute on a statement", c, d, fc6
+    fc7 = dict(fc)
+    fc7[DIXMIER] = sub(fc[DIXMIER], "/--\nThe Dixmier Conjecture is false in dimension $3$", "  variable (extra : False)\n  include extra\n\n/--\nThe Dixmier Conjecture is false in dimension $3$")
+    yield "FC: an indented variable between statements", c, d, fc7
+    fc8 = dict(fc)
+    fc8[JACOBIAN] = sub(fc[JACOBIAN], "/-- The predicate that the Jacobian conjecture holds", "  local notation \"Fin\" => Nat\n\n/-- The predicate that the Jacobian conjecture holds")
+    yield "FC: an indented notation before JacobianConjectureProp", c, d, fc8
 
 
 def main(argv):
