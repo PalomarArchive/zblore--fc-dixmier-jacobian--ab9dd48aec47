@@ -16,7 +16,8 @@ project:
     four statements and their definitions are Formal Conjectures' (DixmierConjecture.lean, arXiv
     math/0608009), copied verbatim into Challenge.lean, so this entry proves Formal Conjectures'
     own statements. The proof builds the polynomial representation of the Weyl algebra, shows it
-    faithful in characteristic zero, and uses Bass, Connell and Wright's endomorphism.
+    faithful in characteristic zero, and uses the classical Weyl-algebra lift described by Bass,
+    Connell and Wright (1982, p. 297), who credit Vaserstein and Kac.
   authors:
     - name: "Zayn Blore"
       orcid: "0009-0009-8447-7247"
@@ -122,8 +123,10 @@ review:
     check that Formal Conjectures' names and the DixmierConjecture names have the same
     statements at every universe level; scripts/check-fc-match.py and its self-test, which
     regenerate Challenge.lean's code from Formal Conjectures at the pinned commit and require an
-    exact match, check that nothing before the copied text in Formal Conjectures' four source
-    files changes its meaning, and confirm that 24 altered inputs fail; `audit/Axioms.lean`,
+    exact match, pin Formal Conjectures' four source files by SHA-256, and confirm that 28 altered
+    inputs fail. That is a comparison of text: Formal Conjectures builds with Lean and Mathlib
+    v4.33.1 and this repository with v4.35.0-rc3, and the script does not read what those files
+    import; `audit/Axioms.lean`,
     which enforces with `#guard_msgs` that the main results and key lemmas use only propext,
     Classical.choice and Quot.sound; and `audit/Control.lean`, which checks that the audit
     detects `sorryAx`, specialises the implication to the rationals in dimension 2, checks the

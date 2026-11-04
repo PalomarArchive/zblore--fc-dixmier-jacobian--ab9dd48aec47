@@ -18,7 +18,9 @@ module
 public import DixJac.Faithful
 
 /-!
-# Bass, Connell and Wright's endomorphism of the Weyl algebra
+# The classical Weyl-algebra lift
+
+The lift described by Bass, Connell and Wright (1982, p. 297), who credit Vaserstein and Kac.
 
 Let `F` be a polynomial map with `IsUnit F.Jacobian.det`, and `A` the inverse of its Jacobian
 matrix (Formal Conjectures' convention: `F.Jacobian i j = ∂ (F j) / ∂ (X i)`). The derivations
@@ -122,7 +124,8 @@ theorem bcwGen_inr_mul (A : Matrix σ σ (MvPolynomial σ R)) (i l : σ) :
   refine Finset.sum_congr rfl fun a _ => ?_
   rw [map_mul, mul_assoc, mul_assoc, mul_assoc]
 
-/-- The endomorphism of Bass, Connell and Wright. -/
+/-- The classical Weyl-algebra lift described by Bass, Connell and Wright (1982, p. 297), who
+credit Vaserstein and Kac. -/
 noncomputable def bcw (hJ : IsUnit F.Jacobian.det) : WeylAlgebra R σ →ₐ[R] WeylAlgebra R σ :=
   RingQuot.liftAlgHom R ⟨FreeAlgebra.lift R (bcwGen (F := F) F.Jacobian⁻¹), by
     have hA : F.Jacobian⁻¹ * F.Jacobian = 1 := Matrix.nonsing_inv_mul _ hJ

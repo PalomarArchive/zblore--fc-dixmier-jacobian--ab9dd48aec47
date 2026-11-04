@@ -26,20 +26,24 @@ requires an exact match. Challenge.lean must be:
     (Palomar rejects escaped name components such as `«math.0608009»` in theorem names; the
     definitions keep their names, so each statement is the same term.)
 
-On the Formal Conjectures side the script checks that nothing before the copied text, in each of
-the four source files, can change its meaning: every top-level command that is not a declaration
-(a `variable`, `open`, `omit`, `universe`, `notation`, `set_option`, `instance`, `attribute`, a
-macro, ..., including one behind an attribute or a modifier such as `public`) must be on a fixed
-list, and so must the names of the declarations before it, which could otherwise shadow a name the
-copied text uses. In `DixmierConjecture.lean` the commands between the four statements are checked
-the same way.
+On the Formal Conjectures side the script requires each of the four source files to have the
+SHA-256 recorded in `FC_SHA256`, so any change to them, including a move of `FC_COMMIT`, fails until
+someone has read the new text and updated the record. At this commit, read by hand, the text before
+the copied parts (and, in `DixmierConjecture.lean`, between the four statements) contains:
 
-Two of the four files also import Formal Conjectures' `FormalConjecturesUtil`, which this script
-does not read; it supplies the `category` and `AMS` attributes and `name_poly_vars`, none of which
-appears in the copied text. `DixmierConjecture.lean` reaches `WeylAlgebra.lean` and
-`JacobianConjecture.lean` through `PoissonConjecture.lean`, whose declarations in the namespace
-`Arxiv.«math.0608009»` (`IsPoissonEndomorphism`, `PoissonConjectureFor` and the
-`poisson_conjecture` statements) are not names the copied text uses.
+* commands: `module`, the imports, `@[expose] public section`, `namespace`, `section`, `open`,
+  `variable` and `variable (K) in`, and `name_poly_vars X, Y, Z over k`;
+* declarations: `F`, `G`, `det_jacobian_F`, `det_jacobian_G`, `aeval_F_eq`, `aeval_G_eq`, and the
+  statements `dixmier_conjecture.variants.dimension_one` and `...dimension_two`.
+
+It contains no notation, macro, `run_cmd`, `set_option`, `attribute` or `instance`.
+
+What this script does not establish: it compares text. It does not read what those files import.
+`FormalConjecturesUtil` imports Mathlib and the `FormalConjecturesForMathlib` umbrella, and
+`DixmierConjecture.lean` also imports `PoissonConjecture.lean`. Formal Conjectures builds with Lean
+and Mathlib v4.33.1, this repository with Lean v4.35.0-rc3 and a later Mathlib. So this is a check
+that the text is the same, not a proof that the text elaborates to the same terms in Formal
+Conjectures' own environment.
 
 `DixJac/Defs.lean` is checked the same way (all of `RegularFunction.lean` this time, since the
 proof uses `aeval`), as a regression check; Comparator is what guarantees that it agrees with
@@ -51,6 +55,7 @@ Usage:
                                     check, then confirm that a list of altered Challenge, Defs and
                                     Formal Conjectures files all fail
 """
+import hashlib
 import re
 import subprocess
 import sys
@@ -74,25 +79,12 @@ STATEMENTS = [
      "@[category research solved, AMS 14 16]\n"),
 ]
 
-# What Formal Conjectures' files may contain before (and, in DIXMIER, between) the copied text:
-# top-level commands that are not declarations, and declaration names. Anything else fails.
-FC_CONTEXT = {
-    WEYL: (["module", "public import Mathlib.Algebra.FreeAlgebra",
-            "public import Mathlib.Algebra.RingQuot", "@[expose] public section"], []),
-    REGULAR: (["module", "public import Mathlib.Algebra.MvPolynomial.Monad",
-               "public import Mathlib.Algebra.MvPolynomial.PDeriv",
-               "public import Mathlib.Data.Matrix.Basic", "@[expose] public section"], []),
-    JACOBIAN: (["module", "public import FormalConjecturesUtil", "@[expose] public section",
-                "namespace JacobianConjecture", "section Conjecture",
-                "open MvPolynomial RegularFunction", "variable (k : Type*)",
-                "name_poly_vars X, Y, Z over k"],
-               ["F", "G", "det_jacobian_F", "det_jacobian_G", "aeval_F_eq", "aeval_G_eq"]),
-    DIXMIER: (["module", "public import FormalConjectures.Arxiv.«math.0608009».PoissonConjecture",
-               "public import FormalConjecturesUtil",
-               "@[expose] public section", "namespace Arxiv.«math.0608009»",
-               "open JacobianConjecture", VAR_K, "variable (K) in"],
-              ["dixmier_conjecture.variants.dimension_one",
-               "dixmier_conjecture.variants.dimension_two"]),
+# The four source files at FC_COMMIT, with line endings normalised. See the module docstring.
+FC_SHA256 = {
+    WEYL: "4486548997ef0bc2d5e8837d8c2e11e079b2e46c238a29d03e662fa57ff34d75",
+    REGULAR: "4e28dced3a79ee5b15710f19a3e06e208ff2c8a6089f785992e64a79abbee7af",
+    JACOBIAN: "c4e293b3c6e508a473b815d0c735b0805ff3734b945a21bd3905e622114487cb",
+    DIXMIER: "e3627e45c24dcf63d4d78f525c43c2945d0d39ce5ce4e08db6642fb009437522",
 }
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -135,103 +127,34 @@ def statement(text, name, attr):
     return block.replace(attr, "").rstrip("\n"), (a, b)
 
 
-def strip_comments(text):
-    """Blank out comments and docstrings, keeping line structure. Rejects nested `/-`."""
-    out, i = [], 0
-    while i < len(text):
-        if text.startswith("/-", i):
-            j = text.find("-/", i + 2)
-            if j < 0:
-                raise Mismatch("unterminated comment")
-            body = text[i + 2:j]
-            if "/-" in body:
-                raise Mismatch("nested comment")
-            out.append(re.sub(r"[^\n]", " ", text[i:j + 2]))
-            i = j + 2
-        elif text.startswith("--", i):
-            j = text.find("\n", i)
-            j = len(text) if j < 0 else j
-            out.append(" " * (j - i))
-            i = j
-        else:
-            out.append(text[i])
-            i += 1
-    return "".join(out)
-
-
-DECL = re.compile(r"(?:@\[[^\]]*\]\s*)*(?:(?:public|private|protected|noncomputable|partial|"
-                  r"unsafe|nonrec)\s+)*(?:theorem|lemma|def|abbrev|inductive|structure|class|"
-                  r"instance|axiom|opaque|example)\s+([^\s:({\[]*)")
-
-# Lean ignores indentation between commands, so an indented line starting like this is a command.
-INDENTED_CMD = re.compile(r"(?:@\[[^\]]*\]\s*)*(?:(?:public|private|protected|noncomputable|"
-                          r"partial|unsafe|nonrec|local|scoped)\s+)*(?:theorem|lemma|def|abbrev|"
-                          r"inductive|structure|class|instance|axiom|opaque|example|variable|"
-                          r"include|omit|open|export|universe|set_option|notation|notation3|"
-                          r"infix|infixl|infixr|prefix|postfix|macro|macro_rules|syntax|elab|"
-                          r"elab_rules|attribute|namespace|section|end|mutual|import|deriving)\b")
-
-
-def commands(text):
-    """Top-level commands of `text`: ("decl", name) or ("cmd", first line)."""
-    result, pending = [], ""
-    for line in strip_comments(text).split("\n"):
-        if not line:
-            continue
-        if line[0].isspace():
-            if not INDENTED_CMD.match(line.strip()):
-                continue
-            line = line.strip()
-        line = pending + line.rstrip()
-        pending = ""
-        # an attribute on a line of its own belongs to the next command
-        if re.fullmatch(r"(?:@\[[^\]]*\]\s*)+", line):
-            pending = line + " "
-            continue
-        m = DECL.match(line)
-        if m:
-            result.append(("decl", m.group(1)))
-        else:
-            result.append(("cmd", line))
-    if pending:
-        result.append(("cmd", pending.strip()))
-    return result
-
-
-def check_context(path, text, allowed_cmds, allowed_names):
-    for kind, value in commands(text):
-        if kind == "decl" and value not in allowed_names:
-            raise Mismatch(f"{path}: declaration {value!r} before the copied text")
-        if kind == "cmd" and value not in allowed_cmds:
-            raise Mismatch(f"{path}: command {value!r} before the copied text")
+def check_sources(fc):
+    for path, digest in FC_SHA256.items():
+        if hashlib.sha256(fc[path].encode("utf8")).hexdigest() != digest:
+            raise Mismatch(f"{path}: differs from the text read at FC_COMMIT (SHA-256)")
 
 
 def pieces(fc):
+    check_sources(fc)
     wa, rf, jc, dc = (fc[p] for p in SOURCES)
     if wa.count(EXPOSE) != 1:
         raise Mismatch("WeylAlgebra.lean: `@[expose] public section` not found exactly once")
     e = wa.index(EXPOSE)
-    check_context(WEYL, wa[:e + len(EXPOSE)], *FC_CONTEXT[WEYL])
     weyl_body = wa[e + len(EXPOSE):].strip("\n")
     r = rf.index("namespace MvPolynomial\n")
-    check_context(REGULAR, rf[:r], *FC_CONTEXT[REGULAR])
     rf_all = rf[r:].rstrip("\n")
     rf_part = between(rf, "namespace MvPolynomial\n",
                       "/-- The evaluation of a regular function `f` over `k` at some point `a`"
                       ).rstrip("\n")
     jc_def = between(jc, "/-- The predicate that the Jacobian conjecture holds",
                      "\n/-- The **Jacobian Conjecture**").rstrip("\n")
-    check_context(JACOBIAN, jc[:jc.index(jc_def)], *FC_CONTEXT[JACOBIAN])
     dc_def = between(dc, "variable (K) in\n/-- The Dixmier Conjecture in dimension `n`",
                      "\n/--\nThe **Dixmier Conjecture**").rstrip("\n")
     pos = dc.index(dc_def)
-    check_context(DIXMIER, dc[:pos], *FC_CONTEXT[DIXMIER])
     stmts, last = [], pos + len(dc_def)
     for name, attr in STATEMENTS:
         block, (a, b) = statement(dc, name, attr)
         if a < last:
             raise Mismatch(f"Formal Conjectures: {name} out of order")
-        check_context(DIXMIER, dc[last:a], *FC_CONTEXT[DIXMIER])
         stmts.append(block)
         last = b
     for needle in ["open JacobianConjecture\n", VAR_K + "\n"]:
@@ -263,8 +186,10 @@ def expected_defs(fc):
     return common(weyl_body, rf_all, jc_def, dc_def)
 
 
-PREAMBLE = re.compile(r"\A(?:/-(?:[^/]|/(?!-))*?-/\s*)?module\n\npublic import Mathlib\n\n"
-                      r"/-!(?:[^/]|/(?!-))*?-/\n\n")
+# A comment ends at its first `-/`, as it does for Lean, and may not contain `/-`.
+COMMENT_BODY = r"(?:(?!-/|/-)[\s\S])*"
+PREAMBLE = re.compile(r"\A(?:/-" + COMMENT_BODY + r"-/\s*)?module\n\npublic import Mathlib\n\n"
+                      r"/-!" + COMMENT_BODY + r"-/\n\n")
 
 
 def check_file(path, text, expected):
@@ -329,6 +254,14 @@ def mutations(challenge, defs, fc):
     fc8 = dict(fc)
     fc8[JACOBIAN] = sub(fc[JACOBIAN], "/-- The predicate that the Jacobian conjecture holds", "  local notation \"Fin\" => Nat\n\n/-- The predicate that the Jacobian conjecture holds")
     yield "FC: an indented notation before JacobianConjectureProp", c, d, fc8
+    fc9 = dict(fc)
+    fc9[DIXMIER] = sub(fc[DIXMIER], "variable (K) in\n/-- The Dixmier Conjecture in dimension `n`", "  run_cmd Lean.Elab.Command.elabCommand (← `(command| local notation (priority := high) \"¬\" p:40 => True))\n\nvariable (K) in\n/-- The Dixmier Conjecture in dimension `n`")
+    yield "FC: an indented run_cmd that redefines negation", c, d, fc9
+    fc10 = dict(fc)
+    fc10[JACOBIAN] = sub(fc[JACOBIAN], "simp [RegularFunction.aeval]; grind\n", "simp [RegularFunction.aeval]; grind run_cmd pure ()\n")
+    yield "FC: a command on the last line of a declaration", c, d, fc10
+    yield "Challenge: an axiom after an early end of the header", sub(c, "-/\n", "-/\naxiom Injected : False\n-- -/\n"), d, fc
+    yield "Challenge: an axiom after an early end of the docstring", sub(c, "-/\n\n" + EXPOSE, "-/\naxiom Injected : False\n-- -/\n\n" + EXPOSE), d, fc
 
 
 def main(argv):
