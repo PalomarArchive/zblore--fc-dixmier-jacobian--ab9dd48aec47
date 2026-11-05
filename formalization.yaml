@@ -71,8 +71,63 @@ sources:
       restated as DixJac.cG) is checked in Lean here, and padded to every dimension n >= 3.
     relationship: "background"
     author_endorsement: "not-contacted"
+  - title: "An Explicit Counterexample to the Dixmier Conjecture in A3"
+    authors:
+      - "Omniscience Research Agent"
+      - "Jeff Pickhardt"
+    id: "https://paratelligent.com/research/papers/an-explicit-counterexample-to-the-dixmier-conjecture-in-a3-H8jVaRUn"
+    type: "preprint"
+    location: "The explicit injective, non-surjective endomorphism of the third Weyl algebra."
+    relationship: "independently-proves"
+    note: >-
+      Earlier work on the failure of the Dixmier conjecture in dimension 3, built on Alpöge's map.
+      Teller and Naughton date it 19 July 2026, and Naughton gives it priority for that result.
+      This repository does not rely on it. What this repository adds is the implication for every
+      n and every field of characteristic zero, with Formal Conjectures' statements, in Lean.
+    author_endorsement: "not-contacted"
+  - title: "Symplectic, Poisson, and contact Keller counterexamples from Alpöge's map"
+    authors:
+      - "Marcus Teller"
+    id: "https://github.com/frozaken/dixmier3"
+    type: "preprint"
+    location: "The explicit endomorphism of the third Weyl algebra, the cotangent lift of Alpöge's map."
+    relationship: "independently-proves"
+    note: >-
+      Earlier independent work on dimension 3, July 2026, which credits Pickhardt's note. This
+      repository does not rely on it.
+    author_endorsement: "not-contacted"
+  - title: "A certified companion to the Dixmier counterexample in A3, and an explicit Poisson-conjecture witness"
+    authors:
+      - "Brian Naughton"
+      - "Claude Fable 5 (Anthropic)"
+    id: "https://doi.org/10.5281/zenodo.21480775"
+    type: "software"
+    location: "verify_endomorphism.py, an exact-arithmetic certificate in Python."
+    relationship: "independently-proves"
+    note: >-
+      Earlier work on dimension 3, 21 July 2026, which says it was derived independently and gives
+      priority to Pickhardt's note. This repository does not rely on it.
+    author_endorsement: "not-contacted"
+  - title: "The Dixmier conjecture fails for A_n, n >= 3"
+    contributors:
+      - name: "William G. P. Mayner"
+        role: "circulated the note"
+    id: "https://github.com/wmayner/dixmier-counterexample"
+    type: "note"
+    location: "dixmier-note.pdf, with Python and Singular checks."
+    relationship: "independently-proves"
+    note: >-
+      Earlier work covering every n >= 3, July 2026, in a note rather than in Lean. Its README says
+      the mathematics was carried out by Claude Fable 5 in a directed session on 20-21 July. This
+      repository does not rely on it.
+    author_endorsement: "not-contacted"
 
 related_formalizations:
+  - id: "https://github.com/frozaken/dixmier3"
+    relationship: "independent"
+    note: >-
+      Marcus Teller's Lean proofs cover the determinant, the collision and the matrix identities
+      for dimension 3. They don't state the Weyl algebra results that Formal Conjectures states.
   - id: "https://github.com/google-deepmind/formal-conjectures/blob/7bdc4a42f24c0316f81c73b26121794b2bed96a3/FormalConjectures/Arxiv/math.0608009/DixmierConjecture.lean"
     relationship: "builds-on"
     note: >-
